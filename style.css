@@ -9,6 +9,7 @@
   --jade:#80dfc7; --jade-line:#2ba787; --jade-fill:#18634f; --on-fill:#e8e6e3; --jade-soft:#1c3a32; --mark:#4d400a;
   --vocab:#80dfc7; --loaded:#d46c58; --loaded-soft:#3f170f; --loaded-line:#953726;
   --false:#a58fd9; --false-soft:#2a2440; --false-line:#7a62b8;
+  --alert:#ff8a73; --alert-line:#f26b52; /* 浮動錯誤提示：比 --loaded 亮，才不會和深色背景混在一起 */
   --f-display:"Noto Serif TC","Songti TC",serif;
   --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,monospace;
@@ -18,7 +19,8 @@
   --bg:#eef2f1; --panel:#ffffff; --ink:#18221f; --muted:#5d6b67; --line:#d3dcd9;
   --jade:#1f7a63; --jade-line:#1f7a63; --jade-fill:#1f7a63; --on-fill:#ffffff; --jade-soft:#d8ece5; --mark:#f4e3a1;
   --vocab:#1f7a63; --loaded:#b4432e; --loaded-soft:#f7e1dc; --loaded-line:#b4432e;
-  --false:#6b4fa8; --false-soft:#e9e3f5; --false-line:#6b4fa8; color-scheme:light}
+  --false:#6b4fa8; --false-soft:#e9e3f5; --false-line:#6b4fa8;
+  --alert:#c0321b; --alert-line:#d93a22; color-scheme:light}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 40px}
@@ -73,14 +75,21 @@ textarea.main:focus{outline:none}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-left:auto;cursor:pointer}
 .toast{font-size:13px;color:var(--jade);min-width:4em}
-.status{font-size:13px;color:var(--muted)}
-.status.err{color:var(--loaded)}
-/* 原文欄：電腦版「清除、貼上」在左，「範例」推到最右邊 */
+/* 浮動提示：固定在畫面下方中間，不佔按鈕列的位置；沒有訊息時透明、點不到 */
+.notice{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:8px;
+  width:max-content;max-width:min(480px,calc(100vw - 32px));padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);color:var(--ink);font-size:13px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.28);
+  opacity:0;pointer-events:none;transform:translate(-50%,8px);transition:opacity .2s,transform .2s}
+.notice.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.notice.err{border:2px solid var(--alert-line);padding:7px 7px 7px 13px;background:var(--loaded-soft);color:var(--alert);font-weight:500}
+.notice-x{flex:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:18px;line-height:1;padding:4px 8px;border-radius:4px;cursor:pointer}
+.notice-x:hover{color:var(--ink)}
+/* 原文欄：電腦版「清除並貼上、清除」在左，「範例」推到最右邊 */
 #sample{margin-left:auto}
-/* 手機：常用的按鈕靠右比較好按。原文欄是「範例」在左、「貼上、清除」在右；
+/* 手機：常用的按鈕靠右比較好按。原文欄是「範例」在左、「清除、清除並貼上」在右（清除並貼上在最右邊）；
    結果欄是「標示變更」在左、「複製」在最右邊；提示文字放在中間 */
-@media (max-width:760px){.pane-foot{justify-content:flex-end}.pane-foot .status,.pane-foot .toggle{order:-1;margin-left:0;margin-right:auto}.pane-foot .primary{order:1}.pane-foot .toast{text-align:right}
-  #sample{order:-2;margin-left:0}#clear{order:1}}
+@media (max-width:760px){.pane-foot{justify-content:flex-end}.pane-foot .toggle{order:-1;margin-left:0;margin-right:auto}.pane-foot .primary{order:1}.pane-foot .toast{text-align:right}
+  #sample{order:-1;margin-left:0;margin-right:auto}#paste{order:1}}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:22px;height:14px;border-radius:2px}

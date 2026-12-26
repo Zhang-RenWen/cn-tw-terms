@@ -57,6 +57,25 @@
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const flash = (id, msg, ms = 2400) => { const el = $(id); el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, ms); };
+  // 畫面下方的浮動提示（index.html 的 #notice）。給 ms 會自動收起；載入失敗不給 ms，留到使用者按 ×
+  const notice = $('notice'), noticeMsg = $('noticeMsg'), noticeClose = $('noticeClose');
+  let noticeTimer = 0;
+  const hideNotice = () => {
+    clearTimeout(noticeTimer);
+    notice.classList.remove('show');
+    noticeClose.hidden = true;
+    // 等淡出結束再清掉文字，框才不會在淡出途中縮小
+    noticeTimer = setTimeout(() => { noticeMsg.textContent = ''; }, 200);
+  };
+  const notify = (msg, { err = false, ms = 0 } = {}) => {
+    clearTimeout(noticeTimer);
+    noticeMsg.textContent = msg;
+    notice.classList.toggle('err', err);
+    notice.classList.add('show');
+    noticeClose.hidden = false;
+    if (ms) noticeTimer = setTimeout(hideNotice, ms);
+  };
+  noticeClose.addEventListener('click', hideNotice);
 
   function getConv(from, to) {
     if (!window.OpenCC) return null;
@@ -369,17 +388,17 @@
   input.addEventListener('input', render);
   $('clear').addEventListener('click', () => { input.value = ''; render(); input.focus(); });
   $('sample').addEventListener('click', () => { input.value = SAMPLE; render(); });
-  // 「貼上」用 Clipboard API 讀剪貼簿，取代輸入框的內容。只能在 HTTPS 或 localhost 使用，不支援的瀏覽器不顯示按鈕。
+  // 「清除並貼上」用 Clipboard API 讀剪貼簿，取代輸入框的內容。只能在 HTTPS 或 localhost 使用，不支援的瀏覽器不顯示按鈕。
   // Chrome 第一次會詢問權限，Safari、Firefox 會先跳出「貼上」讓使用者確認；被拒絕時提示改用鍵盤貼上
   const pasteBtn = $('paste');
   if (!(navigator.clipboard && navigator.clipboard.readText)) pasteBtn.hidden = true;
   pasteBtn.addEventListener('click', async () => {
     try {
       const t = await navigator.clipboard.readText();
-      if (!t) { flash('status', '剪貼簿裡沒有文字'); return; }
+      if (!t) { notify('剪貼簿裡沒有文字', { ms: 2400 }); return; }
       input.value = t; render();
     } catch (e) {
-      flash('status', '無法讀取剪貼簿，請在輸入框按 Ctrl+V（Mac 按 ⌘V）', 4000);
+      notify('無法讀取剪貼簿，請在輸入框按 Ctrl+V（Mac 按 ⌘V）', { ms: 4000 });
       input.focus();
     }
   });
@@ -401,8 +420,8 @@
   // 進入頁面一律從示範文字開始：清掉 sessionStorage 裡上次切換分頁留下的紀錄
   try { ['s2t-draft', 's2t-mode'].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
   input.value = q || SAMPLE;
-  const status = $('status');
-  if (!window.OpenCC) { status.textContent = '字典載入失敗，請檢查網路後重新整理'; status.classList.add('err'); }
+  // 載入中、載入成功都不顯示，只有失敗才跳出提示
+  if (!window.OpenCC) notify('字典載入失敗，請檢查網路後重新整理', { err: true });
   setMode(mode);
   showTab(false);
 
@@ -426,12 +445,12 @@
       $('libEmpty').textContent = '沒有符合條件的詞。';
       renderLib(); render();
       if (index.version) $('libCount').title = '詞彙庫 v' + index.version;
-      if (window.OpenCC) { status.textContent = '已載入詞彙庫 v' + (index.version || '') + '，共 ' + terms.length + ' 個詞'; setTimeout(() => { if (status.textContent.startsWith('已載入')) status.textContent = ''; }, 2000); }
     } catch (e) {
       const local = location.protocol === 'file:';
-      status.textContent = local ? '直接開檔讀不到詞彙庫，請用本機伺服器開啟（見 README）' : '詞彙庫載入失敗，只做字形轉換';
-      status.classList.add('err');
-      $('libEmpty').textContent = status.textContent;
+      const msg = local ? '直接開檔讀不到詞彙庫，請用本機伺服器開啟（見 README）' : '詞彙庫載入失敗，只做字形轉換';
+      $('libEmpty').textContent = msg;
+      // 字典也沒載入時，保留「字典載入失敗」那則提示（這時也做不了字形轉換）
+      if (window.OpenCC) notify(msg, { err: true });
     }
   })();
 })();

@@ -188,10 +188,9 @@
 这个项目的含金量很高，领导说要给用户提供情绪价值，下沉市场也要覆盖。
 请把文件发到我的邮箱，视频的质量也没有问题。</textarea>
             <div class="pane-foot">
-              <!-- 電腦版：清除、貼上在左，範例在右；手機版由 style.css 改成範例在左，貼上、清除在右 -->
+              <!-- 電腦版：清除並貼上、清除在左，範例在右；手機版由 style.css 改成範例在左，清除、清除並貼上在右 -->
+              <button class="btn" id="paste">清除並貼上</button>
               <button class="btn" id="clear">清除</button>
-              <button class="btn" id="paste">貼上</button>
-              <span class="status" id="status">載入轉換字典中…</span>
               <button class="btn" id="sample">範例</button>
             </div>
           </section>
@@ -410,6 +409,13 @@
           id="repoLine"
         ></span>
       </footer>
+    </div>
+
+    <!-- 浮動提示：只在字典載入失敗、讀不到剪貼簿時出現，固定在畫面下方，不擠動按鈕列。
+         外框一直留在頁面上（沒訊息時透明、點不到），螢幕閱讀器才會念出新訊息 -->
+    <div class="notice" id="notice" role="status">
+      <span id="noticeMsg"></span>
+      <button class="notice-x" id="noticeClose" type="button" aria-label="關閉提示" hidden>×</button>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
